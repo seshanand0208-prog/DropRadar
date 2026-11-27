@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  :root {
+    --dr-bg: #F7F8FA;
+    --dr-surface: #FFFFFF;
+    --dr-surface-muted: #EEF1F6;
+    --dr-ink: #0B1020;
+    --dr-ink-muted: #525D73;
+    --dr-border: #E2E8F0;
+    --dr-lime: #C6FF3D;
+    --dr-coral: #FF6B5E;
+  }
+
+  .dark {
+    --dr-bg: #0B1020;
+    --dr-surface: #131A2E;
+    --dr-surface-muted: #1B243D;
+    --dr-ink: #F8FAFC;
+    --dr-ink-muted: #94A3B8;
+    --dr-border: #253152;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--dr-bg);
+    color: var(--dr-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep-animate {
+  animation: radarSweep 9s linear infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep-animate {
+    animation: none;
+  }
+}

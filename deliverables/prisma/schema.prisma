@@ -1,0 +1,240 @@
+// deliverables/prisma/schema.prisma
+// Complete Prisma ORM schema for self-hosted / Docker / Railway / Render deployments
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int               @id @default(autoincrement())
+  uid                 String            @unique
+  email               String            @unique
+  name                String
+  avatarUrl           String?
+  passwordHash        String?
+  authProvider        String            @default("email")
+  role                String            @default("user")
+  themePreference     String            @default("light")
+  totalSavedInr       Int               @default(0)
+  rewardPoints        Int               @default(0)
+  referralCode        String?           @unique
+  emailAlertsEnabled  Boolean           @default(true)
+  pushAlertsEnabled   Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  alerts              Alert[]
+  collections         Collection[]
+  wishlistItems       WishlistItem[]
+  couponVotes         CouponVote[]
+  notificationLogs    NotificationLog[]
+  referralsGiven      Referral[]        @relation("Referrer")
+  referralsReceived   Referral[]        @relation("Referred")
+}
+
+model Store {
+  id              Int            @id @default(autoincrement())
+  slug            String         @unique
+  name            String
+  domain          String         @unique
+  directUrl       String         @default("")
+  commerceType    String         @default("ecommerce")
+  deliveryLabel   String         @default("2-4 days delivery")
+  accentColor     String
+  affiliateTag    String?
+  adapterType     String         @default("seeded")
+  isActive        Boolean        @default(true)
+  avgDeliveryDays Int            @default(3)
+  listings        StoreListing[]
+  snapshots       PriceSnapshot[]
+  coupons         Coupon[]
+}
+
+model Product {
+  id             Int             @id @default(autoincrement())
+  slug           String          @unique
+  title          String
+  brand          String
+  modelNumber    String
+  category       String
+  description    String
+  imageUrl       String
+  galleryUrls    Json            @default("[]")
+  specs          Json            @default("{}")
+  mrpInr         Int
+  lowestEverInr  Int
+  highestEverInr Int
+  avg90dInr      Int
+  currentBestInr Int
+  rating         Float           @default(4.5)
+  reviewCount    Int             @default(120)
+  createdAt      DateTime        @default(now())
+  listings       StoreListing[]
+  snapshots      PriceSnapshot[]
+  deals          Deal[]
+  alerts         Alert[]
+  wishlistItems  WishlistItem[]
+}
+
+model StoreListing {
+  id              Int             @id @default(autoincrement())
+  productId       Int
+  storeId         Int
+  externalSku     String
+  productUrl      String
+  affiliateUrl    String
+  currentPriceInr Int
+  claimedMrpInr   Int
+  inStock         Boolean         @default(true)
+  sellerName      String
+  sellerRating    Float           @default(4.4)
+  deliveryText    String
+  bankOfferText   String?
+  lastCheckedAt   DateTime        @default(now())
+  product         Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  store           Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  snapshots       PriceSnapshot[]
+  deals           Deal[]
+
+  @@unique([storeId, externalSku])
+}
+
+model PriceSnapshot {
+  id            Int          @id @default(autoincrement())
+  listingId     Int
+  productId     Int
+  storeId       Int
+  priceInr      Int
+  claimedMrpInr Int
+  saleEvent     String?
+  recordedAt    DateTime
+  listing       StoreListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  product       Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  store         Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([productId, recordedAt])
+}
+
+model Deal {
+  id             Int          @id @default(autoincrement())
+  productId      Int
+  listingId      Int
+  dropPercent    Int
+  isLowestEver   Boolean      @default(false)
+  isFakeDiscount Boolean      @default(false)
+  trustScore     Int          @default(92)
+  featuredRank   Int?
+  createdAt      DateTime     @default(now())
+  product        Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  listing        StoreListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+}
+
+model Alert {
+  id             Int               @id @default(autoincrement())
+  userId         Int
+  productId      Int
+  targetPriceInr Int?
+  alertType      String            @default("target_price")
+  notifyEmail    Boolean           @default(true)
+  notifyPush     Boolean           @default(false)
+  isPaused       Boolean           @default(false)
+  triggeredAt    DateTime?
+  createdAt      DateTime          @default(now())
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  logs           NotificationLog[]
+}
+
+model Collection {
+  id        Int            @id @default(autoincrement())
+  userId    Int
+  title     String
+  shareSlug String         @unique
+  isPublic  Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     WishlistItem[]
+}
+
+model WishlistItem {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  productId     Int
+  collectionId  Int?
+  savedPriceInr Int
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection    Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+}
+
+model Coupon {
+  id          Int          @id @default(autoincrement())
+  storeId     Int
+  code        String
+  title       String
+  description String
+  bankName    String?
+  minOrderInr Int          @default(0)
+  workedCount Int          @default(0)
+  failedCount Int          @default(0)
+  expiresAt   DateTime?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  store       Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  votes       CouponVote[]
+}
+
+model CouponVote {
+  id        Int      @id @default(autoincrement())
+  couponId  Int
+  userId    Int
+  worked    Boolean
+  createdAt DateTime @default(now())
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LinkedDevice {
+  id                   Int      @id @default(autoincrement())
+  userId               Int
+  deviceId             String
+  deviceName           String
+  platform             String   @default("web")
+  notificationsEnabled Boolean  @default(true)
+  lastSeenAt           DateTime @default(now())
+  createdAt            DateTime @default(now())
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId])
+}
+
+model NotificationLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  alertId     Int?
+  productId   Int?
+  productSlug String?
+  title       String   @default("Price Drop Alert")
+  newPriceInr Int?
+  oldPriceInr Int?
+  isRead      Boolean  @default(false)
+  channel     String
+  status      String
+  message     String
+  sentAt      DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert       Alert?   @relation(fields: [alertId], references: [id], onDelete: SetNull)
+}
+
+model Referral {
+  id             Int      @id @default(autoincrement())
+  referrerUserId Int
+  referredUserId Int
+  pointsAwarded  Int      @default(100)
+  createdAt      DateTime @default(now())
+  referrer       User     @relation("Referrer", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referred       User     @relation("Referred", fields: [referredUserId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DropRadar",
+  "description": "Price comparison, historical price tracking, and fake-discount detection for Indian online shoppers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
